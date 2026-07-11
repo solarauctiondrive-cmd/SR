@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="ja">
+
+<head>
+  <meta charset="UTF-8">
+  <title>査定結果 | ソーラーオークション カンタン査定</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <link rel="stylesheet" type="text/css" href="css/reset.min.css">
+  <link rel="stylesheet" type="text/css" href="css/style.css">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+</head>
+<body>
+
+  <div class="body_wrap">
+    <header class="header">
+      <div class="header_bg">
+        <h1 class="heading_01 logo"><img src="img/logo.svg" alt="ソーラーオークション -SOLAR AUCTIONS-" width="449" height="124"></h1>
+      </div>
+    </header>
+    <div class="main">
+      <div class="inner_w800" id="resultArea">
+        <!-- filled by JS -->
+      </div>
+    </div>
+
+    <footer></footer>
+  </div>
+
+<script>
+/* =========================================================
+   カンタン査定 -- 簡易計算ロジック
+   ---------------------------------------------------------
+   本ページはプロトタイプです。実際の運営サイトでは査定額は
+   事務局が個別に算出しており、公開されている計算式はありません。
+   ここでは、提供いただいた資料内のサンプル画面（入力例と結果例）
+   の数値から逆算した、以下の簡易モデルで概算しています。
+
+     ・残存FIT年数を割引期間とした年金現価（キャッシュフローの
+       現在価値）方式で「最低査定価格」を試算
+       最低査定価格 = 年間売電収入 × (1 - (1+r)^-n) / r
+       r = 想定割引率 10%（サンプル数値から近似）
+       n = FIT期間残存年数
+     ・「参考落札価格」の上限は、最低査定価格の1.10倍
+       （サンプル画面の2例とも上限/下限比が約1.10倍で一致）
+
+   実際の査定ロジック（非公開）とは異なる可能性があります。
+   ========================================================= */
+const DISCOUNT_RATE = 0.10;
+const RANGE_MULTIPLIER = 1.10;
+
+function getParams(){
+  const p = new URLSearchParams(window.location.search);
+  return {
+    address: p.get('address') || '',
+    income: parseFloat(p.get('income')),
+    purchasePrice: parseFloat(p.get('purchase_price')),
+    panelCapacity: parseFloat(p.get('panel_capacity')),
+    residualYears: parseFloat(p.get('residual_years')),
+  };
+}
+
+// 万円単位の数値 → 「1億270万円」形式の文字列に変換
+function formatMan(manValue){
+  const rounded = Math.round(manValue);
+  const oku = Math.floor(rounded / 10000);
+  const man = rounded - oku * 10000;
+  if (oku > 0 && man > 0) return `${oku}億${man.toLocaleString('ja-JP')}万円`;
+  if (oku > 0 && man === 0) return `${oku}億円`;
+  return `${man.toLocaleString('ja-JP')}万円`;
+}
+
+function calc(income, years){
+  const n = Math.max(0, Math.min(years, 30)); // FIT残存年数は最大30年程度でガード
+  const r = DISCOUNT_RATE;
+  const annuityFactor = n === 0 ? 0 : (1 - Math.pow(1 + r, -n)) / r;
+  const low = income * annuityFactor;
+  const high = low * RANGE_MULTIPLIER;
+  return { low, high };
+}
+
+function esc(s){ return (s+'').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+function render(){
+  const el = document.getElementById('resultArea');
+  const { address, income, purchasePrice, panelCapacity, residualYears } = getParams();
+
+  const valid = [income, purchasePrice, panelCapacity, residualYears].every(v => !isNaN(v) && v >= 0);
+
+  if (!valid) {
+    el.innerHTML = `
+      <div class="error_box">
+        <p>入力内容を確認できませんでした。<br>お手数ですが、もう一度ご入力ください。</p>
+      </div>
+      <div class="link_btn">
+        <a class="btn" href="form.html">入力画面に戻る</a>
+      </div>
+    `;
+    return;
+  }
+
+  const { low, high } = calc(income, residualYears);
+
+  el.innerHTML = `
+    <div class="result_box">
+      <div class="result result_01">
+        <h2 class="title">弊社査定最低落札価格</h2>
+        <p class="lowest_price">${formatMan(low)}</p>
+      </div>
+      <div class="result result_02">
+        <h2 class="title">参考落札価格</h2>
+        <p class="reference_price_box"><span class="reference_price reference_price_min">${formatMan(low)}</span>～</p>
+        <p class="reference_price_box"><span class="reference_price reference_price_max">${formatMan(high)}</span></p>
+      </div>
+    </div>
+
+    <table class="spec_table">
+      <tr><th>発電所所在地</th><td>${esc(address) || '未入力'}</td></tr>
+      <tr><th>年間売電収入(税込)</th><td>${income.toLocaleString('ja-JP')}万円</td></tr>
+      <tr><th>固定買取価格</th><td>${purchasePrice.toLocaleString('ja-JP')}円/kWh</td></tr>
+      <tr><th>設置パネル容量</th><td>${panelCapacity.toLocaleString('ja-JP')}kW</td></tr>
+      <tr><th>FIT期間残存年数</th><td>${residualYears.toLocaleString('ja-JP')}年</td></tr>
+    </table>
+
+    <p class="disclaimer">
+      ※本査定額は入力情報に基づく簡易的な参考値です。実際の売買価格は物件の個別審査、周辺相場、設備状況等により変動します。正式な査定・出品をご希望の場合は、事務局までお問い合わせください。
+    </p>
+
+    <div class="link_btn">
+      <a class="btn" href="../index.html#/top">オークションに参加</a>
+    </div>
+    <p class="back_link"><a href="form.html">&larr; 入力内容を修正する</a></p>
+  `;
+}
+
+render();
+</script>
+</body>
+</html>

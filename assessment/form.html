@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="ja">
+
+<head>
+  <meta charset="UTF-8">
+  <title>発電所情報の入力 | ソーラーオークション カンタン査定</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <link rel="stylesheet" type="text/css" href="css/reset.min.css">
+  <link rel="stylesheet" type="text/css" href="css/style.css">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+</head>
+<body>
+
+  <div class="body_wrap">
+    <header class="header">
+      <div class="header_bg">
+        <h1 class="heading_01 logo"><img src="img/logo.svg" alt="ソーラーオークション -SOLAR AUCTIONS-" width="449" height="124"></h1>
+      </div>
+    </header>
+    <div class="main">
+      <div class="inner">
+        <div class="form_box">
+          <form class="form" action="result.html" method="get">
+            <div class="form_address box">
+              <label class="label" for="address">発電所所在地<span class="small">※都道府県市区町村まで</span></label>
+              <input class="input_txt" type="text" name="address" id="address" placeholder="例）群馬県前橋市粕川町" required>
+            </div>
+            <div class="form_income box">
+              <label class="label" for="income">年間売電収入(税込) <span class="small">※半角英数</span></label>
+              <input class="input_txt input_number datecem" min="0" type="text" inputmode="numeric" pattern="^[0-9]+$" data-cem-pattern="半角数字で入力してください" name="income" id="income" required><span class="unit_txt">万円</span>
+            </div>
+            <div class="form_purchase_price box">
+              <label class="label" for="purchase_price">固定買取価格<span class="small">※半角英数</span></label>
+              <input class="input_txt input_number datecem" min="0" type="text" inputmode="numeric" pattern="^[0-9]+$" data-cem-pattern="半角数字で入力してください" name="purchase_price" id="purchase_price" required><span class="unit_txt">円</span>
+            </div>
+            <div class="form_panel_capacity box">
+              <label class="label" for="panel_capacity">設置パネル容量<span class="small">※半角英数</span></label>
+              <input class="input_txt input_number datecem" min="0" type="text" inputmode="numeric" pattern="^[0-9]+$" data-cem-pattern="半角数字で入力してください" name="panel_capacity" id="panel_capacity" required><span class="unit_txt">kW</span>
+            </div>
+            <div class="form_residual_years box">
+              <label class="label" for="residual_years">FIT期間残存年数<span class="small">※半角英数</span></label>
+              <input class="input_txt input_number datecem" min="0" type="text" inputmode="numeric" pattern="^[0-9]+$" data-cem-pattern="半角数字で入力してください" name="residual_years" id="residual_years" required><span class="unit_txt">年</span>
+            </div>
+
+            <div class="link_btn">
+              <input class="btn" type="submit" value="発電所を査定">
+            </div>
+          </form>
+        </div>
+        <p class="back_link"><a href="index.html">&larr; 戻る</a></p>
+      </div>
+    </div>
+
+    <footer></footer>
+  </div>
+
+
+<script>
+  // バリデーションエラーメッセージ設定
+  const targetElems = document.querySelectorAll('.datecem');
+  const setCustomErrorMessage = (elem) => {
+    elem.setCustomValidity('');
+    if(elem.validity.patternMismatch) {
+        const dataError = elem.getAttribute('data-cem-pattern');
+        if(dataError) {
+          elem.setCustomValidity(dataError);
+        }
+      }
+    }
+  targetElems.forEach((elem) => {
+    elem.addEventListener('input', (e) => {
+      setCustomErrorMessage(elem);
+    });
+  });
+</script>
+</body>
+</html>
